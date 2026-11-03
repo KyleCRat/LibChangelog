@@ -1,5 +1,21 @@
 # LibChangelog-1.0 engineering guide
 
+## Consumer integration
+
+- Follow the README's account-wide notification-storage setup. Consumers own
+  the SavedVariables table and storage callbacks; use `## SavedVariables` and a
+  namespace outside resettable gameplay profiles for both `acknowledgedVersion`
+  (NEW/read status) and `autoShow` (login-notice preference).
+- Before implementing per-character storage for either value, obtain explicit
+  confirmation from the addon owner or the user requesting the integration.
+  Explain that acknowledging a release or disabling notices on one character
+  would not apply to the others. A consumer's character-specific gameplay
+  settings do not authorize per-character notification storage. Once explicitly
+  approved, use `SavedVariablesPerCharacter` for that storage and document the
+  chosen behavior.
+
+## Development checks
+
 Use StyLua 2.5.2 and Selene 0.31.0 with the checked-in Lua 5.1 configuration.
 Run these checks from this repository's root before handing off Lua changes:
 

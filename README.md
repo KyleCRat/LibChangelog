@@ -43,6 +43,32 @@ externals:
         tag: 1.0.1
 ```
 
+Declare notification storage as an **account-wide SavedVariable** in the
+consumer addon's TOC:
+
+```toc
+## SavedVariables: MyAddonChangelogDB
+```
+
+After SavedVariables load, initialize `notificationDB` from that table using the
+addon's database layer. An existing account-wide database can instead provide a
+dedicated changelog namespace. Keep notification storage outside resettable
+settings profiles, even when gameplay settings are character-specific. Declaring
+a Lua global alone does not choose its persistence scope; the TOC declaration
+must use `SavedVariables` for account-wide storage.
+
+Both notification keys should share that account-wide scope:
+
+- `acknowledgedVersion` controls the **NEW/read status** and whether an already
+  acknowledged release appears automatically again. Acknowledging it on one
+  character should clear it for the other characters on that account.
+- `autoShow` controls the **login-notice preference**, so disabling automatic
+  notices on one character applies to the other characters too.
+
+Using `SavedVariablesPerCharacter` instead gives each character independent
+NEW/read status and login-notice preferences. Acknowledging a release or
+disabling notices on one character then has no effect on the others.
+
 ```lua
 local controller = LibStub("LibChangelog-1.0"):Register("MyAddon", {
     displayName = "My Addon",
@@ -90,7 +116,6 @@ Change the identity when the setting owner is replaced/reset,
 not just when a profile's displayed name changes. Call `Refresh()` after such
 changes; it cancels old drafts before reading the new owner's values.
 
-Store notification data **account-wide, outside resettable settings profiles**.
 The library reads/writes only `autoShow` (nil means true) and
 `acknowledgedVersion` (an opaque string). Storage callbacks must persist writes
 and must not throw. Do not share this namespace between different addons.

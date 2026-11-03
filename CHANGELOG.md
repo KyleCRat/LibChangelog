@@ -1,5 +1,13 @@
 # Changelog
 
+## [Unreleased]
+
+### Changed
+
+- Integration documentation now includes an account-wide SavedVariables example
+  and explains how storage scope affects NEW/read status and login-notice
+  preferences.
+
 ## [1.0.1] - 2026-10-26
 
 ### Changed
