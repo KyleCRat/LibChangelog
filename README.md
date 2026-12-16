@@ -4,12 +4,10 @@ Interactive update highlights for Retail WoW addons, with a shared multi-addon
 window and an embeddable Settings page. Requires LibStub and **LibModernSettings
 1.10.0 or newer** (LibStub MINOR 11 in the `LibModernSettings-1.0` API family).
 
-Release `1.0.1` uses the `LibChangelog-1.0` API family with LibStub MINOR `2`.
-It targets Retail 12.1.5 and Lua 5.1. It has no standalone
-addon TOC and does not own SavedVariables.
-
-The development build adds `importantNotices` in LibStub MINOR `3`. Consumers
-using that feature need a newer library than the `1.0.1` example pin below.
+Release `1.1.0` adds [important notices](#important-notices-across-releases)
+to the `LibChangelog-1.0` API family with LibStub MINOR `3`. Existing addons
+can keep their current registrations. The library targets Retail 12.1.7 and
+Lua 5.1. It has no standalone addon TOC and does not own SavedVariables.
 
 ## Open all changelogs
 
@@ -43,7 +41,7 @@ externals:
         tag: 1.10.0
     Libs/LibChangelog-1.0:
         url: https://github.com/KyleCRat/LibChangelog.git
-        tag: 1.0.1
+        tag: 1.1.0
 ```
 
 Declare notification storage as an **account-wide SavedVariable** in the
@@ -252,8 +250,9 @@ control type; it is not loaded by `embed.xml` or packaged in the runtime.
 - Combat, loading, cinematics and ready checks suspend the window without
   dismissing it. The same batch resumes when safe. Later registrations wait
   for another batch. No background polling is used.
-- Full notes start collapsed; highlights stay first. A release without highlights
-  displays a short update notice and the full-notes expander.
+- Active important notices appear first, followed by release highlights and
+  the collapsed full notes. When both lists are empty, a short message points
+  players to the full notes.
 - Compatible embedded copies share one coordinator and update retained
   controllers, bindings and views through persistent prototypes.
   Windows already created by 1.0.0 remain usable after an upgrade; their row

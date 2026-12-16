@@ -1,21 +1,29 @@
 # Changelog
 
-## [Unreleased]
+## [1.1.0] - 2026-12-16
 
 ### Added
 
-- Register `importantNotices` for actions that remain relevant across releases.
-  The popup and Settings show active notices first, hide them when resolved
-  and recheck their conditions before running an action. Login notifications
-  and read status still follow the installed release.
+- Pass `importantNotices` to `Register` to keep an action available to players
+  who skip a release. Active notices appear above release highlights in both
+  the shared changelog and Settings.
+- Supply an `isActive` function to hide a notice once the player finishes the
+  action. LibChangelog checks it again before running each action. Call
+  `controller:Refresh()` when the condition changes outside the changelog.
 
-### Changed
+### Documentation
 
-- LibStub MINOR 3 lets addons share the new notice support even if an addon
-  with LibChangelog 1.0.1 loads first.
-- Integration documentation now includes an account-wide SavedVariables example
-  and explains how storage scope affects NEW/read status and login-notice
-  preferences.
+- The integration example shows how to share read status and login preferences
+  across characters using account-wide SavedVariables.
+
+### Compatibility
+
+- Active notices stay visible after a release is marked read. They do not
+  reset read status or trigger extra login popups.
+- Existing registrations need no changes. LibStub MINOR 3 takes precedence
+  over earlier `LibChangelog-1.0` copies in either load order.
+- Targets Retail 12.1.7 and Lua 5.1. Requires LibStub and LibModernSettings
+  1.10.0 or newer.
 
 ## [1.0.1] - 2026-10-26
 
@@ -31,19 +39,3 @@
 
 - Keep windows created by 1.0.0 usable when a newer embedded copy loads later.
   Existing rows keep their original decoration until reload.
-
-## [1.0.0] - 2026-10-12
-
-### Added
-
-- Shared update window with a persistent icon-based addon list, per-addon unread notices,
-  interactive LMS highlights with featured, important, or user-requested labels,
-  optional full notes, Settings pages, and consumer-owned notification storage.
-- Global `/changelog` command and `ShowAll()` API to browse every consumer's latest
-  registered release, including read updates and addons with popups disabled.
-- Markdown-to-Lua release-note generator for bundling the current changelog.
-
-### Requirements
-
-- Retail 12.1.5, LibStub, and LibModernSettings 1.10.0 or newer.
-- Uses LibStub MINOR 1 within the `LibChangelog-1.0` API family.
