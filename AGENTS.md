@@ -2,6 +2,13 @@
 
 ## Consumer integration
 
+- Register conditions that outlive a release through `importantNotices` on
+  `Register`. The consumer supplies the message, an `isActive` predicate and
+  any actions. Let LibChangelog own the IMPORTANT label, ordering, visibility
+  and action revalidation. Never splice these notices into a consumer's
+  versioned highlights or change read status to keep a notice visible.
+- Use `release.highlights` with `emphasis = "important"` for a highlight
+  that applies to one release only. Keep the shared `/changelog` command.
 - Follow the README's account-wide notification-storage setup. Consumers own
   the SavedVariables table and storage callbacks; use `## SavedVariables` and a
   namespace outside resettable gameplay profiles for both `acknowledgedVersion`

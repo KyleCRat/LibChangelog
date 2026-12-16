@@ -8,6 +8,9 @@ Release `1.0.1` uses the `LibChangelog-1.0` API family with LibStub MINOR `2`.
 It targets Retail 12.1.5 and Lua 5.1. It has no standalone
 addon TOC and does not own SavedVariables.
 
+The development build adds `importantNotices` in LibStub MINOR `3`. Consumers
+using that feature need a newer library than the `1.0.1` example pin below.
+
 ## Open all changelogs
 
 Use `/changelog` to browse the latest registered release from every consumer in
@@ -126,7 +129,7 @@ and must not throw. Do not share this namespace between different addons.
 | --- | --- |
 | `CreateSettingsPage(options)` | Returns a Frame using the same renderer as the popup; pass `measurementFrame`, or explicit `width`/`height`, and optional `parent` |
 | `Show()` | Manually opens current highlights; returns true or false plus `not-safe` / `batch-open` |
-| `Refresh()` | Re-reads bound values, enabled states and context in retained views, without saving settings |
+| `Refresh()` | Re-evaluates important notices, bound values, enabled states and context in retained views without saving settings |
 | `GetAutoShowEnabled()` | Returns a boolean |
 | `SetAutoShowEnabled(boolean)` | Sets notification consent; re-enabling baselines the current release so only future releases notify |
 
@@ -141,6 +144,53 @@ Settings.RegisterCanvasLayoutSubcategory(parentCategory, page, "Changelog")
 
 The page exposes `Sync` / `OnRefresh` and `layout`. Showing it refreshes values
 but does not acknowledge a release until the player interacts.
+
+## Important notices across releases
+
+Use the optional `importantNotices` list on `Register` when a player may
+need to take action even if they skipped the release that introduced a change.
+This example shows the relevant registration fields. Keep supplying
+`displayName`, `storage` and `release` as above.
+
+```lua
+importantNotices = {
+    {
+        title = "Review saved settings",
+        body = "Your profile still contains settings from an earlier version.",
+        isActive = function()
+            return ProfileNeedsReview()
+        end,
+        controls = {
+            {
+                type = "button",
+                options = {
+                    text = "Review settings",
+                    onClick = function()
+                        OpenProfileReview()
+                    end,
+                },
+            },
+        },
+    },
+},
+```
+
+Each notice uses the usual highlight fields and controls. LibChangelog adds
+the **IMPORTANT** label and puts active notices ahead of the release highlights
+in registration order, both in Settings and the popup. Omit `isActive` for
+an always-visible notice. A predicate should read current state, return a
+boolean, and have no side effects. The library rechecks it before an action,
+on refresh and when showing a view. Controls are created on first use.
+
+Call `controller:Refresh()` after changes outside the changelog, including
+profile changes. The library refreshes after its own actions and hides resolved
+notices in both views. No notice is saved separately. Continue registering a
+notice until you retire the associated action.
+
+Notices do not trigger a login popup, set a NEW badge or change which release
+is acknowledged. The normal release and interaction rules still apply.
+For an important message about a single version, use an ordinary
+`release.highlights` entry with `emphasis = "important"`.
 
 ## Entries and controls
 

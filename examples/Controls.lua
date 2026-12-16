@@ -3,6 +3,7 @@
 local library = LibStub("LibChangelog-1.0")
 local notifications = {}
 local owner = 1
+local reviewed = {}
 local values = {
     enabled = true,
     size = 40,
@@ -42,6 +43,26 @@ controller = library:Register("LibChangelogControlsExample", {
         return owner,
             "Temporary example settings — no addon settings are changed"
     end,
+    importantNotices = {
+        {
+            title = "Review this example owner's settings",
+            body = "Mark this owner as reviewed, then change owners below to see the notice return.",
+            isActive = function()
+                return not reviewed[owner]
+            end,
+            controls = {
+                {
+                    type = "button",
+                    options = {
+                        text = "Mark as reviewed",
+                        onClick = function()
+                            reviewed[owner] = true
+                        end,
+                    },
+                },
+            },
+        },
+    },
     release = {
         version = "example-1",
         title = "Try each control",

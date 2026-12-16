@@ -427,8 +427,46 @@ check(
     "unknown emphasis is still rejected"
 )
 
+local function registerNotices(notices)
+    return lib:Register("NoticeExample", {
+        displayName = "Notice Example",
+        importantNotices = notices,
+        release = { version = "read", notes = {} },
+        storage = {
+            get = function(key)
+                if key == "acknowledgedVersion" then return "read" end
+            end,
+            set = function()
+                error("registering a notice must not write notification state")
+            end,
+        },
+    })
+end
+
+local noticeController = registerNotices({ { title = "Still relevant" } })
+check(
+    not lib:_IsNew(noticeController:_CreateEntry()),
+    "important notices do not reopen a read version"
+)
+for _, invalid in ipairs({
+    "not a list",
+    { { body = "missing title" } },
+    { { title = "Bad predicate", isActive = true } },
+    { { title = "Bad emphasis", emphasis = "featured" } },
+    { { title = "Bad action", controls = { { type = "button" } } } },
+}) do
+    check(not pcall(registerNotices, invalid), "invalid notice was accepted")
+end
+
 dofile("examples/Controls.lua")
 local example = lib._controllers.LibChangelogControlsExample
+local exampleNotice = example.options.importantNotices[1]
+check(exampleNotice.isActive(), "the first owner needs review")
+exampleNotice.controls[1].options.onClick()
+check(not exampleNotice.isActive(), "a completed action resolves the notice")
+example.options.release.highlights[1].controls[6].options.onClick()
+check(exampleNotice.isActive(), "a new owner can need the same notice")
+
 local exampleSlider = example.options.release.highlights[1].controls[2]
 check(
     exampleSlider.type == "slider"

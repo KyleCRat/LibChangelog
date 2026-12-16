@@ -1,4 +1,4 @@
-local MAJOR, MINOR = "LibChangelog-1.0", 2
+local MAJOR, MINOR = "LibChangelog-1.0", 3
 local lib = LibStub:NewLibrary(MAJOR, MINOR)
 
 if not lib then return end
@@ -67,14 +67,32 @@ local function validateRelease(release)
         )
         assert(type(block.text) == "string", "note text must be a string")
     end
+end
 
-    for _, highlight in ipairs(release.highlights or {}) do
+local function validateHighlights(highlights, important)
+    if highlights == nil then return end
+
+    assert(type(highlights) == "table", "highlights must be an ordered list")
+    for _, highlight in ipairs(highlights) do
         assert(type(highlight.title) == "string", "highlight.title is required")
-        assert(
-            highlight.emphasis == nil
-                or lib._highlightEmphasisLabels[highlight.emphasis] ~= nil,
-            "unsupported highlight emphasis"
-        )
+        if important then
+            assert(
+                highlight.emphasis == nil or highlight.emphasis == "important",
+                "important notices always use important emphasis"
+            )
+            assert(
+                highlight.isActive == nil
+                    or type(highlight.isActive) == "function",
+                "notice.isActive must be a function"
+            )
+        else
+            assert(
+                highlight.emphasis == nil
+                    or lib._highlightEmphasisLabels[highlight.emphasis]
+                        ~= nil,
+                "unsupported highlight emphasis"
+            )
+        end
 
         for _, control in ipairs(highlight.controls or {}) do
             local callback = CONTROL_CALLBACKS[control.type]
@@ -116,6 +134,8 @@ function lib:Register(addonName, options)
         "storage requires get and set functions"
     )
     validateRelease(options.release)
+    validateHighlights(options.release.highlights, false)
+    validateHighlights(options.importantNotices, true)
     self:_GetSettingsLibrary()
 
     local controller = self._controllers[addonName]

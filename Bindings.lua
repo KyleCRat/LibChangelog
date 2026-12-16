@@ -1,4 +1,4 @@
-local MAJOR, MINOR = "LibChangelog-1.0", 2
+local MAJOR, MINOR = "LibChangelog-1.0", 3
 local lib = LibStub(MAJOR, true)
 
 if
@@ -65,6 +65,17 @@ function Binding:CancelDraft()
 end
 
 function Binding:Refresh(ownerChanged)
+    if self.notice and not self.notice.active then
+        if not self.hidden then
+            self.hidden = true
+            self:CancelDraft()
+            self.frame:SetControlEnabled(false)
+        end
+
+        return
+    end
+
+    self.hidden = nil
     local enabled, reason = self:GetEnabled()
 
     if ownerChanged or not enabled then self:CancelDraft() end
@@ -102,6 +113,23 @@ function Binding:Invoke(...)
     if context ~= view.context then
         view:Refresh()
         return false, "The active profile changed; try again"
+    end
+
+    -- State can change between rendering a notice and the next click. Do not
+    -- acknowledge the release or run a stale action, even before Refresh.
+    if self.notice then
+        local isActive = self.notice.definition.isActive
+        if not self.notice.active then
+            return false, "This notice no longer applies"
+        end
+
+        if isActive then
+            local ok, active = pcall(isActive)
+            if not ok or active ~= true then
+                view:QueueRefresh()
+                return false, "This notice no longer applies"
+            end
+        end
     end
 
     local enabled, reason = self:GetEnabled()
@@ -149,7 +177,7 @@ local function watchInteraction(view, frame)
     end
 end
 
-function lib:_AddBoundControl(view, flow, definition)
+function lib:_AddBoundControl(view, flow, definition, notice)
     local options = {}
 
     for key, value in pairs(definition.options) do
@@ -160,6 +188,7 @@ function lib:_AddBoundControl(view, flow, definition)
     local binding = setmetatable({
         view = view,
         definition = definition,
+        notice = notice,
         callback = options[callbackName],
     }, Binding)
 
