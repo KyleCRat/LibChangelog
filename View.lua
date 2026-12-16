@@ -1,4 +1,4 @@
-local MAJOR, MINOR = "LibChangelog-1.0", 2
+local MAJOR, MINOR = "LibChangelog-1.0", 3
 local lib = LibStub(MAJOR, true)
 
 if
@@ -145,6 +145,30 @@ function View:CancelDrafts()
     end
 end
 
+function View:_RefreshImportantNotices()
+    if not self.importantNotices then return end
+
+    local anyActive = false
+    for _, notice in ipairs(self.importantNotices) do
+        local isActive = notice.definition.isActive
+        notice.active = not isActive or isActive() == true
+
+        -- Inactive notices may refer to data that no longer exists. Defer
+        -- building their controls and reading values until they apply.
+        if notice.active and not notice.built then
+            self:_AddHighlight(notice.group, notice.definition, notice)
+            notice.built = true
+        end
+
+        notice.group:SetShown(notice.active)
+        anyActive = anyActive or notice.active
+    end
+
+    if self.emptyHighlights then
+        self.emptyHighlights:SetShown(not anyActive)
+    end
+end
+
 function View:_RefreshBindings()
     local context, label = self.controller:_GetContext()
     local changed = context ~= self.context
@@ -165,6 +189,7 @@ function View:_RefreshBindings()
 
     self.contextGroup:SetShown(hasLabel)
     self.autoShow:SetValue(self.controller:GetAutoShowEnabled())
+    self:_RefreshImportantNotices()
 
     for _, binding in ipairs(self.bindings) do
         binding:Refresh(changed)
@@ -221,9 +246,9 @@ local function addNotes(flow, notes)
     end
 end
 
-function View:_AddHighlight(flow, highlight)
+function View:_AddHighlight(flow, highlight, notice)
     local group = flow:BeginGroup({ marginTop = 8 })
-    local emphasis = highlight.emphasis
+    local emphasis = notice and "important" or highlight.emphasis
 
     if emphasis then
         local color = emphasis == "important" and "|cffffb347" or "|cff82c5ff"
@@ -271,12 +296,44 @@ function View:_AddHighlight(flow, highlight)
     end
 
     for _, definition in ipairs(highlight.controls or {}) do
-        lib:_AddBoundControl(self, controlsFlow, definition)
+        lib:_AddBoundControl(self, controlsFlow, definition, notice)
     end
 
     if columns then columns:Finish() end
 
     group:Finish({ marginBottom = 14 })
+end
+
+function View:_AddHighlights(flow)
+    local notices = self.controller.options.importantNotices
+    local highlights = self.entry.release.highlights or {}
+
+    -- Reserve positions in registration order without changing the release.
+    if notices and #notices > 0 then
+        self.importantNotices = {}
+        for index, definition in ipairs(notices) do
+            local group = flow:BeginGroup()
+            group:Finish()
+            group:SetShown(false)
+            self.importantNotices[index] = {
+                definition = definition,
+                group = group,
+            }
+        end
+    end
+
+    if #highlights == 0 then
+        local empty = flow:BeginGroup()
+        empty:AddText({
+            text = "This update is installed. Expand the full changelog below to see what changed.",
+        })
+        empty:Finish()
+        self.emptyHighlights = empty
+    end
+
+    for _, highlight in ipairs(highlights) do
+        self:_AddHighlight(flow, highlight)
+    end
 end
 
 local function watchUserScrolling(view)
@@ -326,8 +383,6 @@ function lib:_CreateView(entry, parent, options)
         view.contextGroup:Finish()
         view.contextGroup:SetShown(false)
 
-        local highlights = entry.release.highlights or {}
-
         if entry.release.title then
             flow:AddText({
                 text = entry.release.title,
@@ -335,15 +390,7 @@ function lib:_CreateView(entry, parent, options)
             })
         end
 
-        if #highlights == 0 then
-            flow:AddText({
-                text = "This update is installed. Expand the full changelog below to see what changed.",
-            })
-        end
-
-        for _, highlight in ipairs(highlights) do
-            view:_AddHighlight(flow, highlight)
-        end
+        view:_AddHighlights(flow)
 
         local notesGroup
         view.notesHeader = flow:AddControl("expandableHeader", {

@@ -1,5 +1,22 @@
 # Changelog
 
+## [Unreleased]
+
+### Added
+
+- Register `importantNotices` for actions that remain relevant across releases.
+  The popup and Settings show active notices first, hide them when resolved
+  and recheck their conditions before running an action. Login notifications
+  and read status still follow the installed release.
+
+### Changed
+
+- LibStub MINOR 3 lets addons share the new notice support even if an addon
+  with LibChangelog 1.0.1 loads first.
+- Integration documentation now includes an account-wide SavedVariables example
+  and explains how storage scope affects NEW/read status and login-notice
+  preferences.
+
 ## [1.0.1] - 2026-10-26
 
 ### Changed

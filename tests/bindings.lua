@@ -159,4 +159,49 @@ return function(lib, setFocus, errors)
             callbackName
         )
     end
+
+    local active = true
+    local notice = {
+        active = true,
+        definition = {
+            isActive = function()
+                return active
+            end,
+        },
+    }
+    local calls, reads, enabled = 0, 0, nil
+    binding.notice = notice
+    binding.definition.type = "textInput"
+    binding.definition.getValue = function()
+        reads = reads + 1
+        return "visible"
+    end
+    binding.frame.SetControlEnabled = function(_, state)
+        enabled = state
+    end
+    binding.callback = function()
+        calls = calls + 1
+        active = false
+        return true
+    end
+
+    assert(binding:Invoke() and calls == 1)
+    local before = interacted
+    assert(
+        not binding:Invoke() and calls == 1 and interacted == before,
+        "a second click before the queued refresh cannot repeat a resolved action"
+    )
+    local priorCancellations = cancelled
+    notice.active = false
+    binding:Refresh(false)
+    binding:Refresh(false)
+    assert(
+        not enabled and cancelled == priorCancellations + 1 and reads == 0,
+        "hiding cancels drafts once and stops reading inapplicable settings"
+    )
+    active = true
+    assert(not binding:Invoke(), "hidden controls cannot invoke actions")
+    notice.active = true
+    binding:Refresh(false)
+    assert(enabled and reads == 1 and value == "visible")
 end
